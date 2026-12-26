@@ -8,6 +8,8 @@ import json
 
 import anthropic
 
+from ..privacy import require_demo
+
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 
 
@@ -26,6 +28,7 @@ class ClaudeJSON:
         self.usage = {"input_tokens": 0, "output_tokens": 0, "cache_read_input_tokens": 0}
 
     def __call__(self, system, user, schema, effort=None):
+        require_demo()
         kwargs = {
             "model": self.model,
             "max_tokens": self.max_tokens,

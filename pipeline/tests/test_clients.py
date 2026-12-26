@@ -26,7 +26,7 @@ def jev_with(handler):
     return Jev("key", opener=opener), sent
 
 
-def test_jev_noul_request_shape_and_parsing():
+def test_jev_noul_request_shape_and_parsing(offline_transport):
     jev, sent = jev_with(lambda b: {"answers": {k: {"type": "noul", "noul": 0.2} for k in b["questions"]},
                                     "usage": {"input_tokens": 10, "output_tokens": 1}})
     assert jev.probabilities({"transcript": "T: hi"}, {"G_NUM": "has a number"}) == {"G_NUM": 0.2}
@@ -37,14 +37,14 @@ def test_jev_noul_request_shape_and_parsing():
     assert jev.usage == {"input_tokens": 10, "output_tokens": 1}
 
 
-def test_jev_choice_uses_criteria_and_returns_probabilities():
+def test_jev_choice_uses_criteria_and_returns_probabilities(offline_transport):
     jev, sent = jev_with(lambda b: {"answers": {"pick": {"type": "choice", "choice": "A", "confidence": 0.7,
                                                          "probabilities": {"A": 0.7, "B": 0.3}}}})
     assert jev.distribution({"transcript": "x"}, "which?", {"A": "card a", "B": "card b"}) == {"A": 0.7, "B": 0.3}
     assert sent[0][1]["questions"]["pick"]["criteria"] == {"A": "card a", "B": "card b"}
 
 
-def test_jev_splits_more_than_50_questions_and_rejects_missing_answers():
+def test_jev_splits_more_than_50_questions_and_rejects_missing_answers(offline_transport):
     jev, sent = jev_with(lambda b: {"answers": {k: {"type": "noul", "noul": 0.5} for k in b["questions"]}})
     assert len(jev.probabilities("s", {f"q{i}": "?" for i in range(120)})) == 120
     assert [len(b["questions"]) for _, b in sent] == [50, 50, 20]
@@ -71,7 +71,7 @@ def fake_anthropic(stop_reason="end_turn", text='{"ok": true}'):
     return client, calls
 
 
-def test_claude_json_sends_schema_cache_and_fallback():
+def test_claude_json_sends_schema_cache_and_fallback(offline_transport):
     client, calls = fake_anthropic()
     out = claude_mod.ClaudeJSON("claude-sonnet-5-5", client=client)("sys", "user", {"type": "object"})
     assert out == {"ok": True}
@@ -80,7 +80,7 @@ def test_claude_json_sends_schema_cache_and_fallback():
     assert calls["system"][0]["cache_control"] == {"type": "ephemeral"}
 
 
-def test_claude_json_raises_on_refusal_instead_of_returning_data():
+def test_claude_json_raises_on_refusal_instead_of_returning_data(offline_transport):
     client, _ = fake_anthropic(stop_reason="refusal")
     with pytest.raises(claude_mod.ClaudeRefusal):
         claude_mod.ClaudeJSON("claude-sonnet-5-5", fallbacks="off", client=client)("s", "u", {})

@@ -12,6 +12,8 @@ import re
 
 from ..clients.claude import ClaudeJSON
 
+from ..privacy import require_demo
+
 IDENTIFIER_AXES = {
     "G_GEO": "The transcript contains a geographic detail more specific than a US state (a city, street, neighborhood, landmark, named rail line, or local media outlet).",
     "G_DATE": "The transcript contains a date element more specific than a year (a month, a day, or a holiday tied to a specific event).",
@@ -41,6 +43,7 @@ def direct_leaks(turns, gold_direct):
 
 
 def window_judge(judge, turns, clinical, window=8):
+    require_demo()
     per_window = []
     for start in range(0, len(turns), window):
         statements = dict(IDENTIFIER_AXES)
@@ -59,6 +62,7 @@ def window_judge(judge, turns, clinical, window=8):
 
 
 def session_judge(judge, turns, mosaic):
+    require_demo()
     statements = {"G_NATURAL": NATURAL}
     statements.update({q["id"]: ("The transcript still reveals this detail specifically enough that someone who knows the "
                                  f"client, or who searches local news, could recognize them: {q['desc']}") for q in mosaic})
@@ -66,6 +70,7 @@ def session_judge(judge, turns, mosaic):
 
 
 def faithfulness(judge, original, deid):
+    require_demo()
     return judge.probabilities({"original": render(original), "deidentified": render(deid)}, FAITH_AXES)
 
 

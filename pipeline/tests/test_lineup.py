@@ -34,7 +34,7 @@ def test_too_few_decoys_is_an_error_not_a_silent_fallback():
         lineup.build({**TRUE, "occupation": "astronaut"}, pool(), mode="matched")
 
 
-def test_attack_reports_probability_of_the_true_card():
+def test_attack_reports_probability_of_the_true_card(offline_transport):
     cards = lineup.build(TRUE, pool(), mode="random", seed=2)
     true_label = next(c["label"] for c in cards if c["is_client"])
     assert lineup.attack(FakeJudge(favorite=true_label), "transcript", cards)["p_true"] == pytest.approx(0.91 / 1.0, abs=1e-3)

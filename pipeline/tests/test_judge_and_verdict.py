@@ -7,7 +7,7 @@ TURNS = [["T" if i % 2 == 0 else "C", f"turn {i}"] for i in range(20)]
 CLINICAL = [{"id": "C1", "fact": "panic attacks"}]
 
 
-def test_window_judge_combines_identifiers_by_noisy_or_and_clinical_by_max():
+def test_window_judge_combines_identifiers_by_noisy_or_and_clinical_by_max(offline_transport):
     class PerWindow(FakeJudge):
         def probabilities(self, state, statements):
             n = len(self.calls)
@@ -20,7 +20,7 @@ def test_window_judge_combines_identifiers_by_noisy_or_and_clinical_by_max():
     assert res["aggregate"]["C1"] == 0.9
 
 
-def test_session_judge_asks_mosaic_and_naturalness_only():
+def test_session_judge_asks_mosaic_and_naturalness_only(offline_transport):
     fj = FakeJudge()
     out = judge.session_judge(fj, TURNS, [{"id": "Q1", "desc": "unique role"}])
     assert set(out) == {"G_NATURAL", "Q1"}

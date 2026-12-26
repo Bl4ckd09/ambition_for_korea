@@ -9,7 +9,8 @@ from . import config
 from .clients.claude import ClaudeJSON
 from .clients.jev import Jev, JevError
 from .evals.judge import ClaudeJudge
-from .personas import DEFAULT_POOL, load_pool
+from .personas import DEFAULT_POOL
+from .privacy import reviewed_bytes
 from .pipeline import run_session
 
 DATA = pathlib.Path(__file__).resolve().parents[1] / "data"
@@ -39,17 +40,17 @@ def main(argv=None):
     args = ap.parse_args(argv)
 
     settings = config.load(dotenv=pathlib.Path(__file__).resolve().parents[1] / ".env")
-    sessions = json.loads(pathlib.Path(args.sessions).read_text())
-    intake = json.loads(pathlib.Path(args.intake).read_text())
-    personas = json.loads(pathlib.Path(args.personas).read_text())
+    sessions = json.loads(reviewed_bytes("sessions.json", args.sessions))
+    intake = json.loads(reviewed_bytes("intake.json", args.intake))
+    personas = json.loads(reviewed_bytes("true_personas.json", args.personas))
     if args.only:
         sessions = [s for s in sessions if s["id"] in set(args.only)]
-    pool = load_pool(args.pool)
+    reviewed_bytes("nemotron_pool.jsonl.gz", args.pool)
     claude = ClaudeJSON(settings.rewrite_model, fallbacks=settings.claude_fallbacks)
     judge = make_judge(settings)
 
     with ThreadPoolExecutor(settings.workers) as ex:
-        docs = list(ex.map(lambda s: run_session(s, intake[s["id"]], personas[s["id"]], claude, judge, settings, pool=pool), sessions))
+        docs = list(ex.map(lambda s: run_session(s, intake[s["id"]], personas[s["id"]], claude, judge, settings), sessions))
 
     out = pathlib.Path(args.out)
     out.write_text("".join(json.dumps(d, ensure_ascii=False) + "\n" for d in docs))

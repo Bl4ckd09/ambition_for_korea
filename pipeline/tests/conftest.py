@@ -1,6 +1,8 @@
 import pathlib
 import sys
 
+import pytest
+
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 
@@ -20,3 +22,14 @@ class FakeJudge:
         if self.favorite in options:
             return {k: (0.91 if k == self.favorite else 0.01) for k in options}
         return {k: 1 / len(options) for k in options}
+
+
+@pytest.fixture
+def offline_transport():
+    """Exercise protocol details only with the unit tests' fake transports."""
+    from counsel_deid.privacy import _active
+    token = _active.set(True)
+    try:
+        yield
+    finally:
+        _active.reset(token)

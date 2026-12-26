@@ -5,6 +5,8 @@ continuity) and the current window of Presidio-tagged turns, never the original.
 """
 import json
 
+from ..privacy import require_demo
+
 SYSTEM = """You rewrite one window of a psychotherapy transcript as the second-layer de-identifier for US AI training data.
 Input: a de-identification SHEET (the plan for this whole session), the PREVIOUS window already rewritten (read only, for continuity), and the CURRENT window after a standard PII tool replaced some spans with tags like <PERSON>, <LOCATION>, <DATE_TIME>.
 
@@ -27,6 +29,7 @@ SCHEMA = {
 
 
 def rewrite(claude, presidio_turns, sheet, window=8):
+    require_demo()
     out = []
     for start in range(0, len(presidio_turns), window):
         chunk = presidio_turns[start:start + window]
