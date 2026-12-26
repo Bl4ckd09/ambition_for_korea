@@ -9,6 +9,8 @@ import json
 import urllib.error
 import urllib.request
 
+from ..privacy import require_demo
+
 MAX_QUESTIONS = 50          # documented per-request limit
 MAX_INPUT_CHARS = 100_000   # ~32k token input budget at a conservative ~3 chars/token
 
@@ -49,6 +51,7 @@ class Jev:
         return answers
 
     def _post(self, state, questions):
+        require_demo()
         body = {"model": self.model, "state": state, "questions": questions}
         payload = json.dumps(body, ensure_ascii=False)
         if len(payload) > MAX_INPUT_CHARS:

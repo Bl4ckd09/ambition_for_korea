@@ -1,12 +1,14 @@
 """De-identification sheet: a per-session plan built once from the original and the intake table.
 
-This is the only model call that sees the original text. Only the public sheet goes to
+The sheet and evaluation calls see the synthetic original. Only the public sheet goes to
 the rewrite calls, and it is checked mechanically for identifiers before use.
 """
 import json
 import re
 
 from ..evals import rules
+
+from ..privacy import require_demo
 
 SYSTEM = """You prepare a de-identification plan for one psychotherapy session that will become US AI training data under HIPAA Safe Harbor plus mosaic-risk control.
 You receive the ORIGINAL transcript and the client's INTAKE table. Decide, from the true facts, what the de-identified version should keep and how it should generalize.
@@ -73,6 +75,7 @@ def scrub(sheet, leaked):
 
 
 def build(claude, original_turns, intake, presidio_log):
+    require_demo()
     user = ("INTAKE:\n" + json.dumps(intake, ensure_ascii=False, indent=1) +
             "\n\nORIGINAL TRANSCRIPT:\n" + "\n".join(f"{r}: {t}" for r, t in original_turns))
     sheet = claude(SYSTEM, user, SCHEMA)

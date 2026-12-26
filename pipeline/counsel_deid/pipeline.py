@@ -2,14 +2,13 @@
 
 The document schema is what the frontend reads from data/examples.jsonl. Stage keys:
 original, stage1 (Presidio), final (Presidio + sheet-guided Claude rewrite).
-Gold labels are optional: without them, mosaic and clinical questions come from the
-sheet and the test-label columns stay empty, so the same code runs on real data.
+Only verified synthetic demo sessions can reach the model clients.
 """
 import statistics
 
 from .deid import presidio_stage, rewrite, sheet as sheet_mod
 from .evals import judge as judge_mod, lineup, rules, verdict
-from .personas import load_pool
+from .privacy import _active, demo_inputs, demo_pool, require_demo
 
 STAGES = ("original", "stage1", "final")
 LINEUP_STAGES = ("control",) + STAGES
@@ -26,6 +25,7 @@ PIPELINE_TEXT = {
 
 
 def deidentify(session, intake, claude, window=8):
+    require_demo()
     original = session["turns"]
     stage1, presidio_log = presidio_stage.deidentify(original)
     sheet, scrubbed = sheet_mod.build(claude, original, intake, presidio_log)
@@ -43,7 +43,9 @@ def questions(session, sheet):
 
 
 def evaluate(session, stages, sheet, true_persona, judge, window=8, seeds=(1, 2, 3), pool=None):
-    pool = pool or load_pool()
+    require_demo()
+    if pool is None:
+        pool = demo_pool()
     mosaic, clinical = questions(session, sheet)
     gold_direct = (session.get("gold") or {}).get("direct", [])
     ev = {}
@@ -129,7 +131,12 @@ def document(session, stages, sheet, result):
 
 
 def run_session(session, intake, true_persona, claude, judge, settings, pool=None):
-    stages, sheet, _scrubbed = deidentify(session, intake, claude, window=settings.window_turns)
-    result = evaluate(session, stages, sheet, true_persona, judge, window=settings.window_turns,
-                      seeds=settings.lineup_seeds, pool=pool)
+    session, intake, true_persona, pool = demo_inputs(session, intake, true_persona, pool)
+    token = _active.set(True)
+    try:
+        stages, sheet, _scrubbed = deidentify(session, intake, claude, window=settings.window_turns)
+        result = evaluate(session, stages, sheet, true_persona, judge, window=settings.window_turns,
+                          seeds=settings.lineup_seeds, pool=pool)
+    finally:
+        _active.reset(token)
     return document(session, stages, sheet, result)

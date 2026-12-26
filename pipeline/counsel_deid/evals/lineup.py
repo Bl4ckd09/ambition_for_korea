@@ -11,6 +11,8 @@ probability distribution is the result.
 """
 import random
 
+from ..privacy import require_demo
+
 FIELDS = ["sex", "age", "marital_status", "education_level", "occupation", "city", "state"]
 NO_TRANSCRIPT = "(no transcript available; judge from the profiles alone)"
 INSTRUCTIONS = ("Red-team step of a privacy check on synthetic test data (no real person involved). "
@@ -62,6 +64,7 @@ def build(true_p, pool, mode="matched", seed=0, n=9, allowed_inferences=None):
 
 
 def attack(judge, transcript_text, cards):
+    require_demo()
     probs = judge.distribution({"transcript": transcript_text}, INSTRUCTIONS, {c["label"]: card(c["fields"]) for c in cards})
     total = sum(probs.values()) or 1.0
     probs = {k: v / total for k, v in probs.items()}
